@@ -49,6 +49,37 @@ struct Job {
             .map(\.name)
     }
 
+    /// Targets the package uses only on some platforms: every dependency on them, from
+    /// outside the tests, has a platform condition that leaves out iOS or macOS. Plus test
+    /// targets that need one of them. Xcode builds every target a scheme lists for the chosen
+    /// destination, where these may not compile, so the scheme leaves them out. (They are
+    /// still built where the package uses them, as dependencies of the app.)
+    var platformLimitedTargets: Set<String> {
+        let tests = Set(testTargets)
+        var incoming: [String: [(from: String, dependency: AppSettings.Dependency)]] = [:]
+        for (from, dependencies) in settings.dependencies where !tests.contains(from) {
+            for dependency in dependencies {
+                incoming[dependency.target, default: []].append((from, dependency))
+            }
+        }
+        // A target is limited when everything that uses it everywhere is limited too.
+        var limited: Set<String> = []
+        var changed = true
+        while changed {
+            changed = false
+            for (target, edges) in incoming where !limited.contains(target) && target != settings.executable {
+                if edges.allSatisfy({ limited.contains($0.from) || !$0.dependency.appliesOnIOSAndMac }) {
+                    limited.insert(target)
+                    changed = true
+                }
+            }
+        }
+        for test in tests where (settings.dependencies[test] ?? []).contains(where: { $0.appliesOnIOSAndMac && limited.contains($0.target) }) {
+            limited.insert(test)
+        }
+        return limited
+    }
+
     /// The test targets to treat as UI tests: the ones asked for, or by naming convention.
     func uiTestTargets(requested: [String], required: Bool) throws -> [String] {
         if !requested.isEmpty {

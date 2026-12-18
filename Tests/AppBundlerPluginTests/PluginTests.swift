@@ -24,6 +24,9 @@ struct Manifest {
     var uiTestsUseLibrary = true
     var hasUnitTests = true
     var hasLibraryProduct = true
+    /// Adds MacOnly and PhoneOnly, which Kit uses only on macOS and only on iOS, and tests of
+    /// MacOnly.
+    var hasPlatformTargets = false
 
     func text(bundleIdentifier: String) -> String {
         let app = declaresApp ? """
@@ -42,6 +45,17 @@ struct Manifest {
         let library = uiTestsUseLibrary ? #", .product(name: "AppUITesting", package: "SwiftPMAppBundler")"# : ""
         let uiTests = hasUITests ? #".testTarget(name: "FixtureUITests", dependencies: ["FixtureApp"\#(library)]),"# : ""
         let unitTests = hasUnitTests ? #".testTarget(name: "KitTests", dependencies: ["Kit"]),"# : ""
+        let kit = hasPlatformTargets
+            ? #"""
+              .target(name: "Kit", dependencies: [
+                          .target(name: "MacOnly", condition: .when(platforms: [.macOS])),
+                          .target(name: "PhoneOnly", condition: .when(platforms: [.iOS])),
+                      ]),
+                      .target(name: "MacOnly"),
+                      .target(name: "PhoneOnly"),
+                      .testTarget(name: "MacOnlyTests", dependencies: ["MacOnly"]),
+              """#
+            : #".target(name: "Kit"),"#
         return """
             // swift-tools-version: 6.0
             import PackageDescription
@@ -55,7 +69,7 @@ struct Manifest {
                 products: products,
                 dependencies: [.package(name: "SwiftPMAppBundler", path: "\(repository.path)")],
                 targets: [
-                    .target(name: "Kit"),
+                    \(kit)
                     .executableTarget(name: "FixtureApp", dependencies: ["Kit"], path: "App"),
                     \(uiTests)
                     \(unitTests)
@@ -92,6 +106,9 @@ final class Fixture: Sendable {
             "App/FixtureApp.swift": "import SwiftUI\n@main struct FixtureApp: App { var body: some Scene { WindowGroup { Text(\"Fixture\") } } }\n",
             "Tests/FixtureUITests/FixtureUITests.swift": "import XCTest\nfinal class FixtureUITests: XCTestCase {}\n",
             "Tests/KitTests/KitTests.swift": "import XCTest\nfinal class KitTests: XCTestCase {}\n",
+            "Sources/MacOnly/MacOnly.swift": "import AppKit\npublic let macOnly = 1\n",
+            "Sources/PhoneOnly/PhoneOnly.swift": "import UIKit\npublic let phoneOnly = 1\n",
+            "Tests/MacOnlyTests/MacOnlyTests.swift": "import XCTest\nfinal class MacOnlyTests: XCTestCase {}\n",
         ]
         for (path, text) in files {
             let file = directory.appendingPathComponent(path)
@@ -233,6 +250,27 @@ struct PluginTests {
         #expect(output.contains("Wrote scheme FixtureApp.xcscheme"))
         #expect(try FileManager.default.contentsOfDirectory(atPath: fixture.schemes.path) == ["FixtureApp.xcscheme"])
         #expect(try String(contentsOf: fixture.scheme, encoding: .utf8).contains("-Mine YES"))
+    }
+
+    @Test func targetsThePackageUsesOnlyOnSomePlatformsAreLeftOut() throws {
+        // Xcode would build MacOnly and its tests for the simulator, where AppKit is missing,
+        // and PhoneOnly for a Mac destination, where UIKit is.
+        try fixture.reset(Manifest(hasPlatformTargets: true))
+        let (status, output) = try fixture.plugin("xcode", "--no-open")
+        #expect(status == 0, "\(output)")
+        let scheme = try fixture.schemeDocument()
+        #expect(try fixture.targets(in: scheme, "BuildAction", "BuildActionEntries") == ["FixtureApp", "Kit", "FixtureUITests", "KitTests"])
+        #expect(try fixture.targets(in: scheme, "TestAction", "Testables") == ["FixtureUITests", "KitTests"])
+
+        // An entry for it left in the scheme, by hand or by an older version, is removed too.
+        var text = try String(contentsOf: fixture.scheme, encoding: .utf8)
+        text = text.replacingOccurrences(
+            of: "<BuildActionEntries>",
+            with: #"<BuildActionEntries><BuildActionEntry buildForTesting="YES" buildForRunning="YES"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="MacOnly" BuildableName="MacOnly" BlueprintName="MacOnly" ReferencedContainer="container:"></BuildableReference></BuildActionEntry>"#
+        )
+        try text.write(to: fixture.scheme, atomically: true, encoding: .utf8)
+        try fixture.plugin("xcode", "--no-open")
+        #expect(try !fixture.targets(in: fixture.schemeDocument(), "BuildAction", "BuildActionEntries").contains("MacOnly"))
     }
 
     @Test func generatedFilesDoNotNameTheFolderOrTheUser() throws {

@@ -19,6 +19,21 @@ struct AppSettings {
     var minimumOS: String
     var deviceFamilies: [Int]
     var orientations: [String]
+    /// Each target's dependencies on other targets of the package, with the platforms a
+    /// condition limits them to (nil: all platforms). The plugin API does not show conditions.
+    var dependencies: [String: [Dependency]] = [:]
+
+    struct Dependency {
+        var target: String
+        var platforms: [String]?
+
+        /// Whether it applies to both destinations the scheme is used with: an iOS simulator,
+        /// and a Mac (where UI tests are skipped).
+        var appliesOnIOSAndMac: Bool {
+            guard let platforms else { return true }
+            return platforms.contains("ios") && platforms.contains("macos")
+        }
+    }
 
     var summary: String {
         """
@@ -64,6 +79,27 @@ struct AppSettings {
     /// defined and `AppleProductTypes` imported implicitly, then run; like every manifest, it
     /// prints the package description as JSON. This is a real evaluation, not a text search,
     /// so variables, helper functions and conditionals in `Package.swift` all work.
+    /// Reads `targets[].dependencies` of the evaluated manifest. A dependency is recorded as
+    /// `{"target": {"name": ..., "condition": {"platforms": [{"name": "ios"}, ...]}}}`, the
+    /// same under `"byName"`, or under `"product"`; only the first two can name a target of
+    /// this package. (`swift package dump-package` prints another, array-based form.)
+    static func targetDependencies(in package: [String: Any]) -> [String: [Dependency]] {
+        let targets = package["targets"] as? [[String: Any]] ?? []
+        let names = Set(targets.compactMap { $0["name"] as? String })
+        var result: [String: [Dependency]] = [:]
+        for target in targets {
+            guard let name = target["name"] as? String else { continue }
+            result[name] = (target["dependencies"] as? [[String: Any]] ?? []).compactMap { entry in
+                guard let fields = (entry["target"] ?? entry["byName"]) as? [String: Any],
+                      let dependency = fields["name"] as? String, names.contains(dependency) else { return nil }
+                let platforms = ((fields["condition"] as? [String: Any])?["platforms"] as? [[String: Any]])?
+                    .compactMap { $0["name"] as? String }
+                return Dependency(target: dependency, platforms: platforms)
+            }
+        }
+        return result
+    }
+
     static func load(context: PluginContext) throws -> AppSettings {
         let fm = FileManager.default
         let packageDirectory = context.package.directoryURL
@@ -107,6 +143,7 @@ struct AppSettings {
             throw Failure("Could not read the evaluated Package.swift")
         }
         let products = package["products"] as? [[String: Any]] ?? []
+        let dependencies = targetDependencies(in: package)
 
         // An app product is the one carrying an `iOSAppInfo` setting.
         for product in products {
@@ -146,7 +183,8 @@ struct AppSettings {
                 // Without `platforms: [.iOS(...)]` there is nothing to read; assume iOS 17.
                 minimumOS: iOS?["version"] as? String ?? "17.0",
                 deviceFamilies: families.isEmpty ? [1, 2] : families,
-                orientations: orientations.isEmpty ? ["UIInterfaceOrientationPortrait"] : orientations
+                orientations: orientations.isEmpty ? ["UIInterfaceOrientationPortrait"] : orientations,
+                dependencies: dependencies
             )
         }
         throw Failure("""

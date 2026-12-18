@@ -374,16 +374,18 @@ extension Job {
             }
         }
 
-        let allTargets = Set(context.package.targets.map(\.name))
+        // Entries for targets that left the package, or that it uses only on some platforms,
+        // are removed.
+        let buildable = Set(context.package.targets.map(\.name)).subtracting(platformLimitedTargets)
 
         let oldBuild = child(old, "BuildAction"), newBuild = child(new, "BuildAction")
         replaceActions("PostActions", in: oldBuild, from: newBuild)
-        reconcile("BuildActionEntries", entries: "BuildActionEntry", in: oldBuild, from: newBuild, known: allTargets)
+        reconcile("BuildActionEntries", entries: "BuildActionEntry", in: oldBuild, from: newBuild, known: buildable)
 
         let oldTest = child(old, "TestAction"), newTest = child(new, "TestAction")
         replaceActions("PreActions", in: oldTest, from: newTest)
         replaceActions("PostActions", in: oldTest, from: newTest)
-        reconcile("Testables", entries: "TestableReference", in: oldTest, from: newTest, known: Set(testTargets))
+        reconcile("Testables", entries: "TestableReference", in: oldTest, from: newTest, known: buildable.intersection(testTargets))
         let variables = child(oldTest, "EnvironmentVariables")
         let ourVariables = child(newTest, "EnvironmentVariables").elements(forName: "EnvironmentVariable")
         let ourKeys = Set(ourVariables.compactMap { $0.attribute(forName: "key")?.stringValue })
@@ -460,11 +462,15 @@ extension Job {
             """
         }
         // The package's other targets are listed too: Xcode reports code coverage only for
-        // targets the scheme names, and the code being tried out usually lives in them.
-        let otherEntries = (libraryTargets.map { buildEntry($0, testOnly: false) }
-            + testTargets.map { buildEntry($0, testOnly: true) }).joined(separator: "\n")
+        // targets the scheme names, and the code being tried out usually lives in them. Not
+        // the ones the package uses only on some platforms: see `platformLimitedTargets`.
+        let excluded = platformLimitedTargets
+        let libraries = libraryTargets.filter { !excluded.contains($0) }
+        let tests = testTargets.filter { !excluded.contains($0) }
+        let otherEntries = (libraries.map { buildEntry($0, testOnly: false) }
+            + tests.map { buildEntry($0, testOnly: true) }).joined(separator: "\n")
 
-        let testables = testTargets.map { target in
+        let testables = tests.map { target in
             """
                      <TestableReference
                         skipped = "NO">

@@ -128,6 +128,10 @@ then use Run and Test as in an app project.
   nothing to the scheme menu. In a package with a library and an app it is named after the
   app target, next to Xcode's own schemes for the library and the whole package. In a
   package with only an app it is named after the package and is the only scheme.
+- The scheme lists the package's other targets too, so code coverage covers them. Targets
+  the package uses only on some platforms (every dependency on them has a
+  `.when(platforms:)` condition that leaves out iOS or macOS) are left out, so that choosing
+  a simulator or a Mac never builds them where they don't compile.
 - Run and UI tests work from this scheme. Xcode's other schemes still build and run unit
   tests; a UI test started from one of them fails with a message that says which command to
   run.
