@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Scheme LastUpgradeVersion="2730" version="1.7">
+    <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+        <PostActions>
+            <ExecutionAction ActionType="Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+                <ActionContent title="Bundle app" scriptText="P=&quot;${WORKSPACE_PATH%/.swiftpm/xcode/package.xcworkspace}&quot;; S=&quot;$P/.swiftpm/AppBundler/xcode-actions.sh&quot;; [ -x &quot;$S&quot; ] || (cd &quot;$P&quot; &amp;&amp; /usr/bin/env -i HOME=&quot;$HOME&quot; PATH=&quot;/usr/bin:/bin:/usr/sbin:/sbin&quot; DEVELOPER_DIR=&quot;${DEVELOPER_DIR:-$(/usr/bin/xcode-select -p)}&quot; /usr/bin/xcrun swift package --disable-sandbox app xcode --no-open) &gt; /dev/null 2&gt;&amp;1; &quot;$S&quot; bundle">
+                    <EnvironmentBuildable>
+                        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DemoApp" BuildableName="DemoApp" BlueprintName="DemoApp" ReferencedContainer="container:"></BuildableReference>
+                    </EnvironmentBuildable>
+                </ActionContent>
+            </ExecutionAction>
+        </PostActions>
+        <BuildActionEntries>
+            <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
+                <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DemoApp" BuildableName="DemoApp" BlueprintName="DemoApp" ReferencedContainer="container:"></BuildableReference>
+            </BuildActionEntry>
+            <BuildActionEntry buildForTesting="YES" buildForRunning="NO" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO">
+                <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DemoAppUITests" BuildableName="DemoAppUITests" BlueprintName="DemoAppUITests" ReferencedContainer="container:"></BuildableReference>
+            </BuildActionEntry>
+            <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
+                <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DemoUI" BuildableName="DemoUI" BlueprintName="DemoUI" ReferencedContainer="container:"></BuildableReference>
+            </BuildActionEntry>
+        </BuildActionEntries>
+    </BuildAction>
+    <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="NO" codeCoverageEnabled="YES">
+        <PreActions>
+            <ExecutionAction ActionType="Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+                <ActionContent title="Start UI-test helper" scriptText="P=&quot;${WORKSPACE_PATH%/.swiftpm/xcode/package.xcworkspace}&quot;; S=&quot;$P/.swiftpm/AppBundler/xcode-actions.sh&quot;; [ -x &quot;$S&quot; ] || (cd &quot;$P&quot; &amp;&amp; /usr/bin/env -i HOME=&quot;$HOME&quot; PATH=&quot;/usr/bin:/bin:/usr/sbin:/sbin&quot; DEVELOPER_DIR=&quot;${DEVELOPER_DIR:-$(/usr/bin/xcode-select -p)}&quot; /usr/bin/xcrun swift package --disable-sandbox app xcode --no-open) &gt; /dev/null 2&gt;&amp;1; &quot;$S&quot; start-helper">
+                    <EnvironmentBuildable>
+                        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DemoApp" BuildableName="DemoApp" BlueprintName="DemoApp" ReferencedContainer="container:"></BuildableReference>
+                    </EnvironmentBuildable>
+                </ActionContent>
+            </ExecutionAction>
+        </PreActions>
+        <PostActions>
+            <ExecutionAction ActionType="Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+                <ActionContent title="Stop UI-test helper" scriptText="P=&quot;${WORKSPACE_PATH%/.swiftpm/xcode/package.xcworkspace}&quot;; S=&quot;$P/.swiftpm/AppBundler/xcode-actions.sh&quot;; [ -x &quot;$S&quot; ] || (cd &quot;$P&quot; &amp;&amp; /usr/bin/env -i HOME=&quot;$HOME&quot; PATH=&quot;/usr/bin:/bin:/usr/sbin:/sbin&quot; DEVELOPER_DIR=&quot;${DEVELOPER_DIR:-$(/usr/bin/xcode-select -p)}&quot; /usr/bin/xcrun swift package --disable-sandbox app xcode --no-open) &gt; /dev/null 2&gt;&amp;1; &quot;$S&quot; stop-helper">
+                    <EnvironmentBuildable>
+                        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DemoApp" BuildableName="DemoApp" BlueprintName="DemoApp" ReferencedContainer="container:"></BuildableReference>
+                    </EnvironmentBuildable>
+                </ActionContent>
+            </ExecutionAction>
+        </PostActions>
+        <Testables>
+            <TestableReference skipped="NO">
+                <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DemoAppUITests" BuildableName="DemoAppUITests" BlueprintName="DemoAppUITests" ReferencedContainer="container:"></BuildableReference>
+            </TestableReference>
+        </Testables>
+        <EnvironmentVariables>
+            <EnvironmentVariable key="APP_BUNDLER_UI_TEST_REQUESTS" value="/tmp/AppBundler/com.example.DemoApp/Requests" isEnabled="YES"></EnvironmentVariable>
+        </EnvironmentVariables>
+    </TestAction>
+    <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES">
+        <PreActions>
+            <ExecutionAction ActionType="Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+                <ActionContent title="Check run destination" scriptText="P=&quot;${WORKSPACE_PATH%/.swiftpm/xcode/package.xcworkspace}&quot;; S=&quot;$P/.swiftpm/AppBundler/xcode-actions.sh&quot;; [ -x &quot;$S&quot; ] || (cd &quot;$P&quot; &amp;&amp; /usr/bin/env -i HOME=&quot;$HOME&quot; PATH=&quot;/usr/bin:/bin:/usr/sbin:/sbin&quot; DEVELOPER_DIR=&quot;${DEVELOPER_DIR:-$(/usr/bin/xcode-select -p)}&quot; /usr/bin/xcrun swift package --disable-sandbox app xcode --no-open) &gt; /dev/null 2&gt;&amp;1; &quot;$S&quot; check-destination">
+                    <EnvironmentBuildable>
+                        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DemoApp" BuildableName="DemoApp" BlueprintName="DemoApp" ReferencedContainer="container:"></BuildableReference>
+                    </EnvironmentBuildable>
+                </ActionContent>
+            </ExecutionAction>
+        </PreActions>
+        <PathRunnable runnableDebuggingMode="0" FilePath="/tmp/AppBundler/com.example.DemoApp/DemoApp.app"></PathRunnable>
+    </LaunchAction>
+    <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES"></ProfileAction>
+    <AnalyzeAction buildConfiguration="Debug"></AnalyzeAction>
+    <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"></ArchiveAction>
+</Scheme>

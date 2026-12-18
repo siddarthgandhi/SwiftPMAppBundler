@@ -1,0 +1,17 @@
+.DS_Store
+.build/
+xcuserdata/
+*.xcscheme.backup
+
+# SwiftPM and Xcode keep their own state here. The scheme under
+# .swiftpm/xcode/xcshareddata/xcschemes is meant to be committed.
+**/.swiftpm/configuration/
+**/.swiftpm/xcode/package.xcworkspace/
+
+# Written by `swift package app xcode`; recreated by the scheme when missing.
+**/.swiftpm/AppBundler/
+
+# Xcode saves its own automatic schemes for the example beside the app's. Only the app's
+# scheme, the one `swift package app xcode` writes, belongs in the repository.
+Examples/Demo/.swiftpm/xcode/xcshareddata/xcschemes/*
+!Examples/Demo/.swiftpm/xcode/xcshareddata/xcschemes/DemoApp.xcscheme
