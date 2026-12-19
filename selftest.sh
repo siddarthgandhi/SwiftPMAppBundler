@@ -65,7 +65,9 @@ plugin settings > "$WORK/settings.log" 2>&1
 check "app settings are read from Package.swift" grep -q "com.example.DemoApp" "$WORK/settings.log"
 plugin run --simulator "$SIM" > "$WORK/run.log" 2>&1
 check "app builds, installs and launches" grep -q "Launched com.example.DemoApp" "$WORK/run.log"
-if plugin ui-test --simulator "$SIM" > "$WORK/ui-test.log" 2>&1; then pass "UI tests pass"; else fail "UI tests pass" "see $WORK/ui-test.log"; fi
+if plugin ui-test --simulator "$SIM" --result-bundle-path "$WORK/cli.xcresult" > "$WORK/ui-test.log" 2>&1; then pass "UI tests pass"; else fail "UI tests pass" "see $WORK/ui-test.log"; fi
+check "the result bundle goes where --result-bundle-path says" grep -q "Result bundle: $WORK/cli.xcresult" "$WORK/ui-test.log"
+check "the result bundle is readable" xcrun xcresulttool get test-results summary --path "$WORK/cli.xcresult"
 
 echo "Scheme"
 plugin xcode --no-open > "$WORK/xcode.log" 2>&1
@@ -98,7 +100,12 @@ sed -i '' 's/toRead: "Count: 2"/toRead: "Count: 3"/' "$TEST"
 LINE="$(grep -n 'toRead: "Count: 3"' "$TEST" | cut -d: -f1)"
 onsim -resultBundlePath "$WORK/failing.xcresult" -only-testing:DemoAppUITests/DemoAppUITests/testIncrementButtonUpdatesCount test > "$WORK/test-failing.log" 2>&1
 STATUS=$?
+plugin ui-test --simulator "$SIM" --result-bundle-path "$WORK/cli-failing.xcresult" > "$WORK/ui-test-failing.log" 2>&1
+CLI_STATUS=$?
 cp "$WORK/Test.swift.orig" "$TEST"
+if [ $CLI_STATUS -ne 0 ] && grep -q "Result bundle: $WORK/cli-failing.xcresult" "$WORK/ui-test-failing.log"; then pass "a failing terminal run exits with an error and names its bundle"; else fail "a failing terminal run exits with an error and names its bundle" "see $WORK/ui-test-failing.log"; fi
+xcrun xcresulttool export attachments --path "$WORK/cli-failing.xcresult" --output-path "$WORK/cli-attachments" > /dev/null 2>&1
+check "the terminal run's bundle keeps the failure's screen recording" grep -q "Screen Recording" "$WORK/cli-attachments/manifest.json"
 if [ $STATUS -ne 0 ] && grep -q "DemoAppUITests.swift:$LINE: error:" "$WORK/test-failing.log"; then pass "a failing UI test fails at its own line"; else fail "a failing UI test fails at its own line" "see $WORK/test-failing.log"; fi
 xcrun xcresulttool export attachments --path "$WORK/failing.xcresult" --output-path "$WORK/attachments" > /dev/null 2>&1
 check "the failure carries the screen recording" grep -q "Screen Recording" "$WORK/attachments/manifest.json"

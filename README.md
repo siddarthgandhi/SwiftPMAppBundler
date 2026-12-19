@@ -193,6 +193,14 @@ Run them with ⌘U in Xcode, or from a terminal:
 swift package --disable-sandbox app ui-test
 ```
 
+The command exits with an error when a test fails, and leaves an `.xcresult` bundle with the
+failed tests' screenshots, attachments and screen recordings, ready for a CI job to upload. It
+prints the bundle's path at the end. Pass `--result-bundle-path` to choose where it goes:
+
+```bash
+swift package --disable-sandbox app ui-test --result-bundle-path build/UITests.xcresult
+```
+
 Code coverage is switched on in the scheme. After ⌘U, open the Report navigator, select the
 test run, then Coverage. The package's own targets each have a row; the app's source files
 are listed under the UI-test target's row.
@@ -211,7 +219,10 @@ All are run as `swift package --disable-sandbox app <command>`.
 | `doctor` | Checks that Xcode and the package have everything the plugin needs |
 
 Options: `--simulator <udid>` (default: the booted one), `--ui-tests <target>` to name UI-test
-targets that do not end in `UITests` (repeatable), `--release`.
+targets that do not end in `UITests` (repeatable), `--release`, and for `ui-test`,
+`--result-bundle-path <path>`. That path is read relative to the package, gets `.xcresult`
+added if its name lacks it, and is replaced on each run. By default the bundle is written to
+`.build/plugins/AppBundler/outputs/UITests.xcresult`.
 
 `--disable-sandbox` is needed because the plugin runs a nested `swift build`, talks to the
 simulator and writes the scheme into the package.

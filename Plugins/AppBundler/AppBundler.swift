@@ -27,6 +27,7 @@ struct AppBundler: CommandPlugin {
         let uiTestTargets = extractor.extractOption(named: "ui-tests")
         let release = extractor.extractFlag(named: "release") > 0
         let noOpen = extractor.extractFlag(named: "no-open") > 0
+        let resultBundlePath = extractor.extractOption(named: "result-bundle-path").last
         let verb = extractor.remainingArguments.first ?? "help"
 
         guard ["build", "run", "ui-test", "settings", "xcode", "doctor"].contains(verb) else {
@@ -44,6 +45,10 @@ struct AppBundler: CommandPlugin {
                                    (default: every test target whose name ends in "UITests")
               --release            Build in release configuration
               --no-open            With xcode: write the scheme without opening Xcode
+              --result-bundle-path <path>
+                                   With ui-test: where to write the .xcresult bundle, relative
+                                   to the package (default: .build/plugins/AppBundler/outputs/
+                                   UITests.xcresult). Replaced on each run.
             """)
             return
         }
@@ -75,9 +80,11 @@ struct AppBundler: CommandPlugin {
             print("Launched \(job.settings.bundleIdentifier) on \(udid)")
         default:
             let targets = try job.uiTestTargets(requested: uiTestTargets, required: true)
+            // Checked before building, so a bad path fails at once.
+            let results = try job.resultBundleURL(requested: resultBundlePath)
             try job.buildApp(includingTests: true)
             let udid = try job.resolveSimulator(simulator)
-            try job.runUITests(targets, simulator: udid)
+            try job.runUITests(targets, simulator: udid, results: results)
         }
     }
 }

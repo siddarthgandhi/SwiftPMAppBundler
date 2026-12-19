@@ -196,8 +196,27 @@ struct Job {
         ]
     }
 
-    /// Runs the given UI-test targets against the app `buildApp(includingTests: true)` built.
-    func runUITests(_ targets: [String], simulator udid: String) throws {
+    /// Where `ui-test` writes its result bundle: the requested path, read relative to the
+    /// package, or the plugin's work folder. The name always ends in `.xcresult`, so a run only
+    /// ever replaces a result bundle, never a folder or file the user meant to keep.
+    func resultBundleURL(requested: String?) throws -> URL {
+        guard let requested, !requested.isEmpty else {
+            return workDirectory.appending(path: "UITests.xcresult")
+        }
+        var url = URL(fileURLWithPath: requested, relativeTo: packageDirectory).standardizedFileURL
+        if url.pathExtension != "xcresult" {
+            url = url.appendingPathExtension("xcresult")
+        }
+        var isDirectory: ObjCBool = false
+        if fm.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue {
+            throw Failure("\(url.path) is a file, not a result bundle. Choose another --result-bundle-path.")
+        }
+        return url
+    }
+
+    /// Runs the given UI-test targets against the app `buildApp(includingTests: true)` built,
+    /// writing the result bundle to `results` (see `resultBundleURL(requested:)`).
+    func runUITests(_ targets: [String], simulator udid: String, results: URL) throws {
         let binDirectory = try binDirectory()
         let platform = URL(fileURLWithPath: try capture(xcrun, ["--sdk", "iphonesimulator", "--show-sdk-platform-path"]))
         let template = platform.appending(path: "Developer/Library/Xcode/Agents/XCTRunner.app")
@@ -236,14 +255,23 @@ struct Job {
         print("Wrote \(testRunURL.path)")
 
         // Hand it to xcodebuild, the only supported launcher for UI tests.
-        let results = workDirectory.appending(path: "UITests.xcresult")
+        // xcodebuild refuses to write over an existing bundle.
         try? fm.removeItem(at: results)
-        try run(xcrun, [
-            "xcodebuild", "test-without-building",
-            "-xctestrun", testRunURL.path,
-            "-destination", "platform=iOS Simulator,id=\(udid)",
-            "-resultBundlePath", results.path,
-        ])
+        try fm.createDirectory(at: results.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // Name the bundle whether the tests pass or fail, so CI can upload it. On a failure the
+        // path goes in the error itself: SwiftPM prints the error while it is still passing on
+        // the plugin's output, and a separate line could end up cut in two.
+        do {
+            try run(xcrun, [
+                "xcodebuild", "test-without-building",
+                "-xctestrun", testRunURL.path,
+                "-destination", "platform=iOS Simulator,id=\(udid)",
+                "-resultBundlePath", results.path,
+            ])
+        } catch {
+            guard fm.fileExists(atPath: results.path) else { throw error }
+            throw Failure("\(error)\nResult bundle: \(results.path)")
+        }
         print("Result bundle: \(results.path)")
     }
 

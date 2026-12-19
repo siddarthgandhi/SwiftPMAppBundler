@@ -206,6 +206,21 @@ struct PluginTests {
         #expect(output.contains("#if APP_BUNDLER"))
     }
 
+    // MARK: UI tests from the terminal
+
+    @Test func resultBundlePathThatIsAFileIsRefusedBeforeBuilding() throws {
+        try fixture.reset()
+        let file = fixture.directory.appendingPathComponent("report.xcresult")
+        try Data("keep me".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+
+        let (status, output) = try fixture.plugin("ui-test", "--result-bundle-path", "report.xcresult")
+        #expect(status != 0)
+        #expect(output.contains("report.xcresult is a file, not a result bundle"), "\(output)")
+        #expect(!output.contains("Building for"), "the app should not have been built")
+        #expect(try String(contentsOf: file, encoding: .utf8) == "keep me")
+    }
+
     // MARK: The scheme
 
     @Test func schemeCoversBuildRunAndTest() throws {
