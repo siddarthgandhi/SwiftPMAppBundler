@@ -71,7 +71,7 @@ let package = Package(
     platforms: [.iOS(.v17)],
     products: products,
     dependencies: [
-        .package(url: "https://github.com/siddarthgandhi/SwiftPMAppBundler.git", from: "0.1.0"),
+        .package(url: "https://github.com/siddarthgandhi/SwiftPMAppBundler.git", from: "0.1.2"),
     ],
     targets: [
         // The package's own code.
